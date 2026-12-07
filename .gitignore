@@ -1,0 +1,13 @@
+# 本机配置与运行时产生的东西，不进入版本库
+config.json
+config.backup.json
+login-status.json
+*.log
+*.tmp
+
+# Windows / 编辑器
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

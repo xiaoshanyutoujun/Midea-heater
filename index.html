@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Midea Heater · 灵动岛面板</title>
+<style>
+  :root{
+    --glass: rgba(255,255,255,.52);
+    --glass-strong: rgba(255,255,255,.72);
+    --glass-line: rgba(255,255,255,.62);
+    --track: rgba(120,120,128,.14);
+    --ink: #1f1f22;
+    --ink-2: rgba(60,60,67,.62);
+    --ink-3: rgba(60,60,67,.4);
+    --accent: #e09a4e;
+    --fill: #9aa4b6;
+    --r-panel: 28px;
+    --r-card: 18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    display:grid;place-items:center;
+    font-family:"PingFang SC","Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;
+    /* 仅用于演示毛玻璃的假桌面背景，实际由桌面/挂件层透出 */
+    background:
+      radial-gradient(60% 70% at 12% 18%, #8fb3ff 0%, transparent 62%),
+      radial-gradient(55% 60% at 88% 22%, #ffb98f 0%, transparent 60%),
+      radial-gradient(70% 70% at 50% 92%, #b6f0d8 0%, transparent 65%),
+      linear-gradient(140deg,#dfe7f5 0%,#eef0f4 45%,#e7e3ee 100%);
+    color:var(--ink);
+  }
+
+  .island{
+    width:394px;
+    padding:16px;
+    border-radius:var(--r-panel);
+    background:var(--glass);
+    border:1px solid var(--glass-line);
+    box-shadow:
+      0 18px 50px rgba(24,28,40,.16),
+      0 2px 6px rgba(24,28,40,.06),
+      inset 0 1px 0 rgba(255,255,255,.7);
+    backdrop-filter:blur(30px) saturate(180%);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    user-select:none;
+  }
+
+  /* ---------- 模式 tab ---------- */
+  .seg{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:2px;
+    padding:3px;
+    border-radius:999px;
+    background:rgba(120,120,128,.10);
+  }
+  .seg button{
+    height:34px;border:0;border-radius:999px;background:transparent;
+    font:inherit;font-size:14px;color:var(--ink-2);cursor:pointer;
+    transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+  }
+  .seg button:hover{color:var(--ink)}
+  .seg button[aria-selected="true"]{
+    background:var(--glass-strong);
+    color:var(--accent);font-weight:600;
+    box-shadow:0 1px 3px rgba(20,24,36,.10);
+  }
+
+  /* ---------- 温度 ---------- */
+  .temp{
+    display:grid;grid-template-columns:44px 1fr 44px;
+    align-items:center;justify-items:center;
+    margin:18px 2px 0;
+  }
+  .temp .value{display:flex;align-items:flex-start;gap:2px;line-height:1}
+  .temp .num{font-size:44px;font-weight:500;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .temp .unit{font-size:14px;font-weight:500;margin-top:7px;color:var(--ink-2)}
+  .key{
+    width:40px;height:40px;border:0;border-radius:50%;
+    background:rgba(255,255,255,.55);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 1px 2px rgba(20,24,36,.06);
+    color:var(--ink);font-size:20px;line-height:1;cursor:pointer;
+    display:grid;place-items:center;
+  }
+  .key:hover{background:rgba(255,255,255,.8)}
+  .key:active{transform:scale(.96)}
+
+  /* ---------- 滑块 ---------- */
+  .slider-wrap{margin:14px 4px 0}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:20px;background:transparent;cursor:pointer;display:block;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:8px;border-radius:999px;
+    background:linear-gradient(to right,
+      var(--fill) 0 var(--p,25%),
+      rgba(120,120,128,.16) var(--p,25%) 100%);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:18px;height:18px;margin-top:-5px;border:0;border-radius:50%;
+    background:#fff;
+    box-shadow:0 1px 4px rgba(20,24,36,.22),0 0 0 .5px rgba(20,24,36,.06);
+  }
+  .slider-labels{
+    display:flex;justify-content:space-between;
+    font-size:12px;color:var(--ink-3);margin-top:6px;padding:0 2px;
+  }
+
+  /* ---------- 卡片 ---------- */
+  .card{
+    margin-top:14px;
+    padding:15px 16px;
+    border-radius:var(--r-card);
+    background:var(--glass-strong);
+    border:1px solid rgba(255,255,255,.55);
+    box-shadow:0 1px 2px rgba(20,24,36,.05),inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .row + .row{margin-top:10px}
+  .title{font-size:16px;font-weight:600;letter-spacing:.2px}
+  .sub{font-size:13px;color:var(--ink-2);margin-top:4px}
+  .chev{color:var(--ink-3);font-size:18px;line-height:1;transition:transform .2s ease}
+  .card-btn{display:block;width:100%;text-align:left;border:0;background:transparent;padding:0;font:inherit;color:inherit;cursor:pointer}
+
+  /* 摇头区：字在按钮里的开关 + 0–135 滑块（跟温度那条同款） */
+  .toggle-text{
+    min-width:64px;height:26px;padding:0 12px;flex:0 0 auto;
+    border:0;border-radius:999px;
+    background:rgba(120,120,128,.20);color:var(--ink-2);
+    font:inherit;font-size:12px;font-weight:600;letter-spacing:.5px;
+    cursor:pointer;transition:background .2s ease,color .2s ease;
+  }
+  .toggle-text[aria-checked="true"]{background:var(--accent);color:#fff}
+  .tilt-wrap{margin:14px 4px 0}
+  .tilt-num{
+    display:flex;justify-content:center;align-items:flex-start;gap:2px;
+    line-height:1;margin:4px 0 12px;
+  }
+  .tilt-num .num{font-size:44px;font-weight:500;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .tilt-num .unit{font-size:14px;font-weight:500;margin-top:7px;color:var(--ink-2)}
+
+  /* 底部开关：整条长条按钮，按下变色（跟摇头开同一套逻辑） */
+  .power-strip{
+    width:100%;margin-top:14px;height:48px;
+    border:0;border-radius:16px;
+    background:rgba(120,120,128,.20);color:var(--ink-2);
+    font:inherit;font-size:15px;font-weight:600;letter-spacing:.5px;
+    cursor:pointer;
+    transition:background .2s ease,color .2s ease,box-shadow .2s ease;
+  }
+  .power-strip[aria-checked="true"]{
+    background:var(--accent);color:#fff;
+    box-shadow:0 8px 20px rgba(224,154,78,.28);
+  }
+  .power-strip:active{transform:scale(.995)}
+</style>
+</head>
+<body>
+<div class="island" role="dialog" aria-label="美的取暖器控制">
+
+  <!-- 1. 模式：烘衣已删，只剩三项 -->
+  <div class="seg" role="tablist">
+    <button role="tab" aria-selected="false">速热</button>
+    <button role="tab" aria-selected="false">节能</button>
+    <button role="tab" aria-selected="true">安睡</button>
+  </div>
+
+  <!-- 2. 温度 -->
+  <div class="temp">
+    <button class="key" id="minus" aria-label="降低温度">−</button>
+    <div class="value"><span class="num" id="tempNum">22</span><span class="unit">°C</span></div>
+    <button class="key" id="plus" aria-label="升高温度">+</button>
+  </div>
+
+  <div class="slider-wrap">
+    <input type="range" id="tempRange" min="16" max="40" step="1" value="22" aria-label="设定温度" />
+    <div class="slider-labels"><span>16°C</span><span>40°C</span></div>
+  </div>
+
+  <!-- 3. 摇头：独立卡片，右上胶囊状态按钮，下面一条 0–135° 滑块 -->
+  <div class="card tilt-card">
+    <div class="row">
+      <div>
+        <div class="title">摇头设置</div>
+        <div class="sub">上下摇头</div>
+      </div>
+      <button class="toggle-text" id="tiltSwitch" role="switch" aria-checked="false" aria-label="摇头开关">摇头关</button>
+    </div>
+    <div class="slider-wrap tilt-wrap">
+      <div class="tilt-num"><span class="num" id="tiltNum">45</span><span class="unit">°</span></div>
+      <input type="range" id="tiltRange" min="0" max="135" step="5" value="45" aria-label="摇头角度" />
+      <div class="slider-labels"><span>0°</span><span>135°</span></div>
+    </div>
+  </div>
+
+  <!-- 4. 开关：一条长按钮，按下变色 -->
+  <button class="power-strip" id="power" role="switch" aria-checked="false" aria-label="取暖器开关">取暖器 关</button>
+
+</div>
+
+<script>
+  const num = document.getElementById('tempNum');
+  const range = document.getElementById('tempRange');
+  const MIN = 16, MAX = 40;
+
+  const paint = v => {
+    num.textContent = v;
+    range.value = v;
+    range.style.setProperty('--p', ((v - MIN) / (MAX - MIN) * 100) + '%');
+  };
+  paint(22);
+
+  document.getElementById('minus').onclick = () => paint(Math.max(MIN, +num.textContent - 1));
+  document.getElementById('plus').onclick  = () => paint(Math.min(MAX, +num.textContent + 1));
+  range.oninput = () => paint(+range.value);
+
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', 'false'));
+    b.setAttribute('aria-selected', 'true');
+  });
+
+  const tiltSwitch = document.getElementById('tiltSwitch');
+  const tiltRange  = document.getElementById('tiltRange');
+  const tiltNum    = document.getElementById('tiltNum');
+
+  const tiltPaint = () => {
+    const on = tiltSwitch.getAttribute('aria-checked') === 'true';
+    tiltSwitch.textContent = on ? '摇头开' : '摇头关';
+    tiltNum.textContent = tiltRange.value;
+    tiltRange.style.setProperty('--p', (tiltRange.value / 135 * 100) + '%');
+  };
+  tiltSwitch.onclick = () => {
+    tiltSwitch.setAttribute('aria-checked',
+      tiltSwitch.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+    tiltPaint();
+  };
+  tiltRange.oninput = tiltPaint;
+  tiltPaint();
+
+  const power = document.getElementById('power');
+  const powerPaint = () => {
+    power.textContent = power.getAttribute('aria-checked') === 'true' ? '取暖器 开' : '取暖器 关';
+  };
+  power.onclick = () => {
+    power.setAttribute('aria-checked',
+      power.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+    powerPaint();
+  };
+  powerPaint();
+
+  // 出图用：#on 直接摆出两个按钮都打开的状态
+  if (location.hash === '#on') {
+    tiltSwitch.setAttribute('aria-checked', 'true'); tiltPaint();
+    power.setAttribute('aria-checked', 'true');      powerPaint();
+  }
+</script>
+</body>
+</html>

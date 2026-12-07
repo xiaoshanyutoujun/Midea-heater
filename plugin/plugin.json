@@ -1,0 +1,78 @@
+{
+    "id":  "renly.midea-heater",
+    "name":  "美的取暖器",
+    "author":  "岛仔",
+    "version":  "0.3.6",
+    "api":  1,
+    "runtime":  "js",
+    "entry":  "main.js",
+    "cover":  "cover.png",
+    "owner":  "status",
+    "capabilities":  [
+                         "status.page",
+                         "status.canvas",
+                         "timer",
+                         "storage",
+                         "action"
+                     ],
+    "refreshSeconds":  5,
+    "dataVersion":  1,
+    "permissions":  {
+                        "source.read":  "loopback",
+                        "source.write":  "loopback"
+                    },
+    "loopbackDefaultUrl":  "http://127.0.0.1:8730/state",
+    "writeSources":  [
+                         {
+                             "key":  "heater",
+                             "path":  "/control"
+                         },
+                         {
+                             "key":  "login",
+                             "path":  "/login"
+                         },
+                         {
+                             "key":  "logout",
+                             "path":  "/logout"
+                         }
+                     ],
+    "settings":  [
+
+                 ],
+    "statusLayout":  {
+                         "components":  [
+                                            {
+                                                "type":  "canvas"
+                                            }
+                                        ],
+                         "canvasFields":  [
+                                              {
+                                                  "placeholder":  "手机号",
+                                                  "rect":  [
+                                                               24,
+                                                               100,
+                                                               339,
+                                                               44
+                                                           ],
+                                                  "key":  "phone",
+                                                  "action":  "login"
+                                              },
+                                              {
+                                                  "placeholder":  "密码",
+                                                  "rect":  [
+                                                               24,
+                                                               172,
+                                                               339,
+                                                               44
+                                                           ],
+                                                  "key":  "password",
+                                                  "action":  "login"
+                                              }
+                                          ],
+                         "style":  {
+                                       "surface":  "card",
+                                       "accent":  "#E09A4E",
+                                       "density":  "compact"
+                                   }
+                     }
+}
