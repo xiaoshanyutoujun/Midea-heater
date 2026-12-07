@@ -1,4 +1,4 @@
-# 美的取暖器桥接看护
+﻿# 美的取暖器桥接看护
 #
 # 逻辑：只有「岛仔正在运行」且「取暖器插件已启用」时才启动桥接；
 # 插件被禁用或岛仔退出时，桥接随之停止。看护本身只做一次文件/端口检查，
@@ -34,7 +34,13 @@ function Stop-Bridge {
 }
 
 function Start-Bridge {
-    Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$BridgeScript`"" -WindowStyle Hidden | Out-Null
+    # 用 ProcessStartInfo + CreateNoWindow，避免 Windows Terminal 弹出窗口
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = 'powershell.exe'
+    $psi.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $BridgeScript + '"'
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    [void][System.Diagnostics.Process]::Start($psi)
     Write-Log '启动桥接'
 }
 
