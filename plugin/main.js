@@ -180,7 +180,7 @@ function refresh(input) {
   }
   var d = p.data;
   if (!d.loggedIn) {
-    var hint = d.loginError ? String(d.loginError).substring(0, 40) : (d.pending ? '正在登录…' : '');
+    var hint = d.loginError ? String(d.loginError).substring(0, 40) : (d.pending ? '正在登录，约 5~15 秒，请勿重复点击' : '');
     return { status: buildStatus(p), canvas: loginCanvas(hint) };
   }
   return { status: buildStatus(p), canvas: controlCanvas(d, '') };
@@ -262,7 +262,7 @@ function action(input) {
       return { status: { state: 'idle', label: '已退出登录' }, canvas: loginCanvas('已退出登录，请重新登录') };
     }
     if (id === 'login') {
-      return { status: { state: 'succeeded', label: '正在登录…' }, canvas: loginCanvas(message || '正在登录…') };
+      return { status: { state: 'succeeded', label: '正在登录…' }, canvas: loginCanvas(message || '正在登录，约 5~15 秒，请勿重复点击') };
     }
     var fresh = stateFromWrite(write);
     if (fresh) {
@@ -284,7 +284,7 @@ function action(input) {
     }
     return {
       status: status,
-      canvas: loginCanvas('正在登录…'),
+      canvas: loginCanvas('正在登录，约 5~15 秒，请勿重复点击'),
       request: { key: cmd.key, method: cmd.method, body: cmd.body }
     };
   }
