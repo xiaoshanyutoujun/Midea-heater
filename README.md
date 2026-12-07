@@ -44,7 +44,7 @@ MideaHeater\
 
 ## 常见问题补充
 
-- **开机后任务栏出现 PowerShell 窗口**：旧版用注册表直接启动 PowerShell，Windows 11 会把它托管到 Windows Terminal 显示窗口。新版改为 ridge\launch.vbs 无窗口启动；如果还看到窗口，重新双击一次 `安装开机自启.cmd` 即可。
+- **开机后任务栏出现 PowerShell 窗口**：旧版用注册表直接启动 PowerShell，Windows 11 会把它托管到 Windows Terminal 显示窗口。新版改为 bridge\launch.vbs 无窗口启动；如果还看到窗口，重新双击一次 `安装开机自启.cmd` 即可。
 
 ## 隐私
 
