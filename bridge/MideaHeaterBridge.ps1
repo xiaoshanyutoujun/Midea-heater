@@ -436,25 +436,24 @@ function Read-State($session, [long]$deviceId, [byte]$protocolVersion) {
         tilt            = $body[34] -ne 0
         tiltAngle       = [int]$body[42] + ([int]$body[43] -shl 8)
         tiltCurrent     = [int]$body[40]
+        targetAngle     = [int]$body[42] + ([int]$body[43] -shl 8)
     }
 }
 
-function New-SetBody($power, $mode, $target, $tilt, $angle) {
+function New-SetBody($power, $mode, $target, $angle) {
     $body = New-Object byte[] 52
     $body[18] = 0xFF; $body[22] = 5
-    $body[42] = 0xFF; $body[43] = 0xFF; $body[50] = 0xFF; $body[51] = 0xFF
+    $body[42] = 0x00; $body[43] = 0x00; $body[50] = 0xFF; $body[51] = 0xFF
     if ($null -ne $power) { $body[0] = if ($power) { 1 } else { 2 } }
     if ($null -ne $mode) { $body[4] = [byte]$mode }
     if ($null -ne $target) { $body[6] = [byte]([int]$target + 41) }
-    if ($null -ne $tilt -or $null -ne $angle) {
-        $on = if ($null -ne $tilt) { [bool]$tilt } else { $true }
-        $value = if (-not $on) { 0 } elseif ($null -ne $angle) { [Math]::Round([int]$angle / 5) } else { 0xFE }
-        $body[32] = [byte](($body[32] -band 0xE7) -bor (2 -shl 3))
-        $body[35] = [byte]$value
+    # 角度必须写实际值：写 0xFFFF 会让设备把百叶复位到 86°
+    if ($null -ne $angle) {
+        $body[42] = [byte]([int]$angle -band 0xFF)
+        $body[43] = [byte](([int]$angle -shr 8) -band 0xFF)
     }
     return $body
 }
-
 # ----------------------------------------------------------------- 云端结构化控制
 # 摆风只能走云端：局域网帧里的 [34]/[38]/[42] 设备一律不接受写入。
 function Invoke-CloudControl($control) {
@@ -468,7 +467,10 @@ function Invoke-CloudControl($control) {
         stamp = $now
     }
     $resp = Invoke-MeijuPost '/v1/device/lua/control' $body $cfg.accessToken
-    if ($resp.code -ne 0) { throw "云端控制失败（code $($resp.code)）" }
+    if ($resp.code -ne 0) {
+        if ("$($resp.code)" -eq '40002') { throw '登录已过期：摆风需要云端授权，请在插件里退出后重新登录' }
+        throw "云端控制失败（code $($resp.code)）"
+    }
     return $resp.data.status
 }
 
@@ -510,22 +512,12 @@ function Invoke-DeviceControl($payload) {
     $cfg = Get-Config
     if (-not $cfg.token) { return @{ ok = $false; error = '未登录' } }
 
-    # 摆风 / 角度：局域网不接受，改走云端
-    if ($null -ne $payload.swing -or $null -ne $payload.angle) {
-        $control = @{}
-        if ($null -ne $payload.swing) {
-            if ($payload.swing) {
-                $control['lr_shake_switch'] = 'diy'
-                $control['lr_diy_angle_up'] = 135
-                $control['lr_diy_angle_down'] = 0
-            } else {
-                $control['lr_shake_switch'] = 'off'
-            }
-        }
-        if ($null -ne $payload.angle) { $control['target_angle'] = [int]$payload.angle }
+    # 摆风开关只能走云端：局域网对 [34] 的写入不被采纳
+    if ($null -ne $payload.swing) {
+        $control = @{ lr_shake_switch = $(if ($payload.swing) { 'diy' } else { 'off' }) }
+        if ($payload.swing) { $control['lr_diy_angle_up'] = 135; $control['lr_diy_angle_down'] = 0 }
         $status = Invoke-CloudControl $control
         if ($status) {
-            $cfg.lastAngle = [int]$status.target_angle
             $cfg.lastSwing = ($status.lr_shake_switch -ne 'off')
             Save-Config $cfg
             return @{
@@ -540,18 +532,28 @@ function Invoke-DeviceControl($payload) {
             }
         }
     }
+
     $session = $null
     try {
         $session = Connect-Device $cfg
         $before = Read-State $session $cfg.deviceId 2
-        $body = New-SetBody $payload.power $payload.mode $payload.target $payload.tilt $payload.angle
+
+        # 没指定角度时沿用设备当前角度，避免被复位
+        $angle = if ($null -ne $payload.angle) { [int]$payload.angle } else { [int]$before.targetAngle }
+        if ($angle -lt 0 -or $angle -gt 135) { $angle = 0 }
+
+        $body = New-SetBody $payload.power $payload.mode $payload.target $angle
         $null = Send-DeviceFrame $session $cfg.deviceId 2 0x02 $body
+        Start-Sleep -Milliseconds 300
         $after = Read-State $session $cfg.deviceId 2
+
+        $cfg.lastAngle = [int]$after.targetAngle
+        Save-Config $cfg
         return @{
             ok = $true
             power = $after.power; mode = $after.mode; level = $after.level
             target = $after.target; current = $after.current
-            tilt = $after.tilt; tiltAngle = $after.tiltAngle
+            tilt = $after.tilt; tiltAngle = $after.targetAngle; tiltCurrent = $after.tiltCurrent
         }
     } catch {
         return @{ ok = $false; error = $_.Exception.Message }
@@ -559,7 +561,6 @@ function Invoke-DeviceControl($payload) {
         if ($session) { $session.client.Close() }
     }
 }
-
 # ----------------------------------------------------------------- HTTP 服务
 function Read-HttpRequest($stream) {
     $buffer = New-Object System.Collections.Generic.List[byte]
