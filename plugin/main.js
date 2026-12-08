@@ -234,7 +234,7 @@ function predict(d, id) {
     power: d.power, mode: d.mode, target: d.target, current: d.current,
     tilt: d.tilt, tiltAngle: d.tiltAngle, tiltCurrent: d.tiltCurrent
   };
-  if (id === 'power') n.power = !d.power;
+  if (id === 'power') { n.power = !d.power; if (n.power) n.tiltAngle = 0; }
   else if (id === 'temp_up') n.target = clamp(d.target + 1, 16, 40);
   else if (id === 'temp_down') n.target = clamp(d.target - 1, 16, 40);
   else if (id === 'swing') n.tilt = !d.tilt;

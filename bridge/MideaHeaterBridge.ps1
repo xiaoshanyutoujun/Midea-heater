@@ -538,10 +538,10 @@ function Invoke-DeviceControl($payload) {
         $session = Connect-Device $cfg
         $before = Read-State $session $cfg.deviceId 2
 
-        # 没指定角度时沿用设备当前角度，避免被复位
-        $angle = if ($null -ne $payload.angle) { [int]$payload.angle } else { [int]$before.targetAngle }
-        if ($angle -lt 0 -or $angle -gt 135) { $angle = 0 }
-
+        # 角度规则：显式指定就用指定值；开机默认 0°；关机沿用当前角度（避免复位到 86°）
+        if ($null -ne $payload.angle) { $angle = [int]$payload.angle }
+        elseif ($payload.power -eq $true) { $angle = 0 }
+        else { $angle = [int]$before.targetAngle }
         $body = New-SetBody $payload.power $payload.mode $payload.target $angle
         $null = Send-DeviceFrame $session $cfg.deviceId 2 0x02 $body
         Start-Sleep -Milliseconds 300
